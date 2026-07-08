@@ -43,13 +43,21 @@ def _decode_jwt_payload(token: str) -> dict | None:
         return None
 
 
+def _tokens_dict(data: dict) -> dict:
+    # Codex writes "tokens": null for API-key-only auth files.
+    tokens = data.get("tokens")
+    return tokens if isinstance(tokens, dict) else {}
+
+
 def check_token_expiry(path: Path) -> TokenExpiry:
     try:
         data = read_auth(path)
     except (OSError, json.JSONDecodeError):
         return TokenExpiry(expired=False, expiring_soon=False, expires_at=None)
+    if not isinstance(data, dict):
+        return TokenExpiry(expired=False, expiring_soon=False, expires_at=None)
 
-    id_token = data.get("tokens", {}).get("id_token", "")
+    id_token = _tokens_dict(data).get("id_token", "")
     if not id_token:
         last_refresh = data.get("last_refresh")
         if last_refresh:
@@ -58,13 +66,13 @@ def check_token_expiry(path: Path) -> TokenExpiry:
 
                 dt = datetime.fromisoformat(last_refresh.replace("Z", "+00:00"))
                 expires_at = dt.timestamp() + 3600
-            except (ValueError, TypeError):
+            except (ValueError, TypeError, AttributeError):
                 return TokenExpiry(expired=False, expiring_soon=False, expires_at=None)
         else:
             return TokenExpiry(expired=False, expiring_soon=False, expires_at=None)
     else:
         claims = _decode_jwt_payload(id_token)
-        if not claims or "exp" not in claims:
+        if not claims or not isinstance(claims.get("exp"), (int, float)):
             return TokenExpiry(expired=False, expiring_soon=False, expires_at=None)
         expires_at = claims["exp"]
 
@@ -136,9 +144,11 @@ def auth_summary(path: Path, *, include_expiry: bool = False) -> str | None:
         data = read_auth(path)
     except (OSError, json.JSONDecodeError):
         return None
+    if not isinstance(data, dict):
+        return None
 
     mode = data.get("auth_mode", "unknown")
-    tokens = data.get("tokens", {})
+    tokens = _tokens_dict(data)
     account_id = tokens.get("account_id", "")
     has_api_key = bool(data.get("OPENAI_API_KEY"))
 

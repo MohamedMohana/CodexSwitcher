@@ -320,6 +320,18 @@ class TestAuthSummary:
         s = auth_summary(p)
         assert "id=ab..." in s
 
+    def test_null_tokens_api_key_auth(self, tmp_path: Path) -> None:
+        """Codex writes "tokens": null for API-key-only auth files."""
+        p = tmp_path / "auth.json"
+        _write_auth(p, {
+            "auth_mode": "apikey",
+            "OPENAI_API_KEY": "sk-test",
+            "tokens": None,
+        })
+        s = auth_summary(p)
+        assert "mode=apikey" in s
+        assert "api-key=yes" in s
+
 
 def _make_jwt(claims: dict) -> str:
     header = base64.urlsafe_b64encode(json.dumps({"alg": "HS256"}).encode()).decode().rstrip("=")
@@ -387,6 +399,28 @@ class TestCheckTokenExpiry:
     def test_invalid_json(self, tmp_path: Path) -> None:
         p = tmp_path / "bad.json"
         p.write_text("not json")
+        result = check_token_expiry(p)
+        assert result.expired is False
+        assert result.expires_at is None
+
+    def test_null_tokens_api_key_auth(self, tmp_path: Path) -> None:
+        """Codex writes "tokens": null for API-key-only auth files."""
+        p = tmp_path / "auth.json"
+        _write_auth(p, {
+            "OPENAI_API_KEY": "sk-test",
+            "tokens": None,
+            "last_refresh": None,
+        })
+        result = check_token_expiry(p)
+        assert result.expired is False
+        assert result.expires_at is None
+
+    def test_non_numeric_exp_claim(self, tmp_path: Path) -> None:
+        p = tmp_path / "auth.json"
+        _write_auth(p, {
+            "auth_mode": "chatgpt",
+            "tokens": {"id_token": _make_jwt({"exp": "not-a-number"})},
+        })
         result = check_token_expiry(p)
         assert result.expired is False
         assert result.expires_at is None
@@ -1181,6 +1215,19 @@ class TestCLIList:
         result = runner.invoke(app, ["list"])
         assert result.exit_code == 0
         assert "~" in result.output
+
+    def test_api_key_only_profile_does_not_crash(self, tmp_env: dict) -> None:
+        _write_auth(tmp_env["auth"], {
+            "auth_mode": "apikey",
+            "OPENAI_API_KEY": "sk-test",
+            "tokens": None,
+            "last_refresh": None,
+        })
+        save_account("apikey-acct")
+
+        result = runner.invoke(app, ["list"])
+        assert result.exit_code == 0
+        assert "apikey-acct" in result.output
 
     def test_json_empty(self, tmp_env: dict) -> None:
         result = runner.invoke(app, ["list", "--json"])
