@@ -41,8 +41,18 @@ pip install uv
 
 ## Installation
 
+Install from [PyPI](https://pypi.org/project/codexswitcher/):
+
 ```bash
-# Clone and install as a global CLI tool
+uv tool install codexswitcher
+
+# or with pip
+pip install codexswitcher
+```
+
+Or install the latest development version from source:
+
+```bash
 git clone https://github.com/MohamedMohana/CodexSwitcher.git
 cd CodexSwitcher
 uv tool install .
