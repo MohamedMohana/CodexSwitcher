@@ -23,6 +23,12 @@ dependencies = [
     "rich>=13.0.0,<16",
 ]
 
+[project.urls]
+Homepage = "https://github.com/MohamedMohana/CodexSwitcher"
+Repository = "https://github.com/MohamedMohana/CodexSwitcher"
+Issues = "https://github.com/MohamedMohana/CodexSwitcher/issues"
+Changelog = "https://github.com/MohamedMohana/CodexSwitcher/blob/main/CHANGELOG.md"
+
 [project.scripts]
 codexswitcher = "codexswitcher.cli:app"
 
