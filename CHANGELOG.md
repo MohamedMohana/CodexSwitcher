@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-07-08
+
 ### Added
 - `codexswitcher rename <old> <new>` — rename a saved account and its backup.
 - `codexswitcher clone <source> <new-name>` — duplicate a saved account under a new name.
